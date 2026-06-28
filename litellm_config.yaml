@@ -17,7 +17,7 @@ model_list:
   - model_name: qwen2.5-llamacpp
     litellm_params:
       model: openai/qwen2.5-14b # name after openai/ is sent to llama-server
-      api_base: http://localhost:8080/v1
+      api_base: http://localhost:8080/v1 # for local ai run
       api_key: not-needed
 
   # --- Backend B: Ollama ---
