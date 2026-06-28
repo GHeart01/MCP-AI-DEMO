@@ -1,0 +1,32 @@
+# LiteLLM proxy config.
+# Exposes an Anthropic-compatible /v1/messages endpoint and routes it to a
+# local model, so the existing Anthropic-SDK code keeps working unchanged.
+#
+# Run with:  uv run litellm --config litellm_config.yaml
+# (listens on http://localhost:4000 by default)
+#
+# Two local backends are defined below. Pick one via CLAUDE_MODEL in .env.
+
+model_list:
+  # --- Backend A: llama.cpp (llama-server) ---
+  # Start the server first (loads the GGUF Ollama already downloaded):
+  #   llama-server -m ~/.ollama/models/blobs/sha256-2049f5674b1e92b4464e5729975c9689fcfbf0b0e4443ccf10b5339f370f9a54 \
+  #     --jinja -c 4096 -np 1 -fa on --cache-type-k q8_0 --cache-type-v q8_0 \
+  #     -b 1024 -ub 512 -ngl 999 --host 127.0.0.1 --port 8080 --alias qwen2.5-14b
+  # (flash-attention + quantized KV cache are required to fit a 14B on ~18GB RAM)
+  - model_name: qwen2.5-llamacpp
+    litellm_params:
+      model: openai/qwen2.5-14b # name after openai/ is sent to llama-server
+      api_base: http://localhost:8080/v1
+      api_key: not-needed
+
+  # --- Backend B: Ollama ---
+  # Requires: brew services start ollama  (auto-runs the server)
+  - model_name: qwen2.5-local
+    litellm_params:
+      # ollama_chat/ uses Ollama's /api/chat endpoint (best tool-calling support).
+      model: ollama_chat/qwen2.5:14b
+      api_base: http://localhost:11434
+
+litellm_settings:
+  drop_params: true # silently drop params the local model doesn't support
